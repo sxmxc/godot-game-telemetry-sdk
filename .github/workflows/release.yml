@@ -1,0 +1,33 @@
+name: Package addon
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    runs-on: ubuntu-24.04
+    needs: validate
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build addon-only ZIP
+        run: |
+          test -z "$(git ls-files -- addons/game_telemetry_sdk/telemetry.cfg)"
+          git archive --format=zip --output=game_telemetry_sdk.zip HEAD addons/game_telemetry_sdk
+          unzip -Z1 game_telemetry_sdk.zip | grep -Fx addons/game_telemetry_sdk/.gitignore
+          unzip -Z1 game_telemetry_sdk.zip | grep -Fx addons/game_telemetry_sdk/telemetry.cfg.example
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: game_telemetry_sdk-godot-4.7
+          path: game_telemetry_sdk.zip
+          if-no-files-found: error
+

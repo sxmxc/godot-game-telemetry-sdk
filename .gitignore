@@ -1,0 +1,7 @@
+# Godot local data
+.godot/
+/android/
+# Development-only dependencies and Python fixture caches
+/addons/gut/
+__pycache__/
+

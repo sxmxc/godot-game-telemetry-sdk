@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  GODOT_VERSION: 4.7-stable
+  GODOT_RELEASE_REPO: godotengine/godot-builds
+  GODOT_ARCHIVE: Godot_v4.7-stable_linux.x86_64.zip
+  GUT_VERSION: 9.7.0
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Godot and GUT
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GODOT_VERSION" --repo "$GODOT_RELEASE_REPO" --pattern "$GODOT_ARCHIVE"
+          unzip -q "$GODOT_ARCHIVE" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64"
+          curl --fail --silent --show-error --location "https://codeload.github.com/bitwes/Gut/zip/refs/tags/v$GUT_VERSION" -o "$RUNNER_TEMP/gut.zip"
+          unzip -q "$RUNNER_TEMP/gut.zip" -d "$RUNNER_TEMP"
+          cp -R "$RUNNER_TEMP/Gut-$GUT_VERSION/addons/gut" addons/
+
+      - name: Run engine, HTTP, persistence and editor plugin tests
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64" --version
+          python3 tests/run.py --godot "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64"
+
