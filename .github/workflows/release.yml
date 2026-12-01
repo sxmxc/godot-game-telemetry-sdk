@@ -19,11 +19,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Build addon-only ZIP
-        run: |
-          test -z "$(git ls-files -- addons/game_telemetry_sdk/telemetry.cfg)"
-          git archive --format=zip --output=game_telemetry_sdk.zip HEAD addons/game_telemetry_sdk
-          unzip -Z1 game_telemetry_sdk.zip | grep -Fx addons/game_telemetry_sdk/.gitignore
-          unzip -Z1 game_telemetry_sdk.zip | grep -Fx addons/game_telemetry_sdk/telemetry.cfg.example
+        run: python3 tests/run.py --package game_telemetry_sdk.zip
 
       - uses: actions/upload-artifact@v6
         with:

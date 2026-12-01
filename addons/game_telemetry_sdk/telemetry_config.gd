@@ -96,3 +96,7 @@ static func destination(values: Dictionary) -> String:
 	if not has_destination(values):
 		return ""
 	return JSON.stringify([values.endpoint, values.project_identifier, values.ingestion_key.sha256_text()]).sha256_text()
+
+
+static func rate_scope(values: Dictionary) -> String:
+	return JSON.stringify([values.endpoint, values.project_identifier]).sha256_text() if has_destination(values) else ""

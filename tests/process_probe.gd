@@ -14,7 +14,14 @@ func _run() -> void:
 	var endpoint := OS.get_environment("TELEMETRY_TEST_HTTP")
 	var before: Dictionary = _sdk.get_status()
 	if mode == "lock_contender":
-		_check(before.storage_error == "storage_in_use" and not before.consent, "second process excluded")
+		var config := {"endpoint": endpoint, "project_identifier": "process-fixture",
+			"ingestion_key": "fixture-test-key", "enabled": true}
+		_check(not _sdk.configure(config) and _sdk.get_status().storage_error == "storage_in_use",
+			"second persistent writer excluded")
+		config.persistence_enabled = false
+		_check(_sdk.configure(config), "memory-only worker configures without the reservation")
+		_check(_sdk.get_status().consent and _sdk.track("memory_worker"), "memory-only worker can record")
+		_check(await _sdk.flush_and_wait(2.0), "memory-only worker can deliver")
 		quit(int(_failed))
 		return
 	_check(_sdk.configure({
@@ -49,7 +56,9 @@ func _run() -> void:
 			_check(_sdk.get_status().pending + _sdk.get_status().isolated == 0, "no saved queue")
 		"write_expired":
 			_check(_sdk.track("expired"), "queue event for age probe")
-			_sdk._queue.rows[_sdk._queue.sequence].time -= 8 * 86400.0
+			var row: Dictionary = _sdk._queue.rows[_sdk._queue.sequence]
+			_sdk._queue.remove(_sdk._queue.sequence)
+			_sdk._queue.add(row.owner, row.time - 8 * 86400.0, row.wire, row.bytes)
 		"check_expired":
 			_check(_sdk.get_status().pending == 0, "expired queue event removed on restore")
 			_check(_sdk.get_status().drop_reasons.get("queue_expired", 0) == 1, "expiry diagnostic")
@@ -76,7 +85,7 @@ func _run() -> void:
 					break
 			var setup_ms := (Time.get_ticks_usec() - start) / 1000.0
 			start = Time.get_ticks_usec()
-			_sdk._checkpoint()
+			_sdk._checkpoint(true)
 			var checkpoint_ms := (Time.get_ticks_usec() - start) / 1000.0
 			print("Checkpoint benchmark: 3000 tracks %.1f ms total, %d bytes checkpointed in %.1f ms." % [
 				setup_ms, _sdk.get_status().persisted_bytes, checkpoint_ms])

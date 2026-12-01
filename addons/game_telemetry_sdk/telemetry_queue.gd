@@ -14,7 +14,9 @@ var sequence := 0
 
 func add(owner: String, enqueued: float, wire: String, wire_bytes: int) -> void:
 	sequence += 1
-	rows[sequence] = {"owner": owner, "time": enqueued, "wire": wire, "bytes": wire_bytes}
+	var row := {"owner": owner, "time": enqueued, "wire": wire, "bytes": wire_bytes}
+	row.make_read_only()
+	rows[sequence] = row
 	if not owners.has(owner):
 		owners[owner] = {}
 		bytes_by_owner[owner] = 0
@@ -39,7 +41,10 @@ func rotate(from_owner: String, to_owner: String) -> void:
 	if not owners.has(from_owner):
 		return
 	for id: int in owners[from_owner]:
-		rows[id].owner = to_owner
+		var row: Dictionary = rows[id].duplicate()
+		row.owner = to_owner
+		row.make_read_only()
+		rows[id] = row
 	owners.erase(from_owner)
 	bytes_by_owner[to_owner] = bytes_by_owner.get(to_owner, 0) + bytes_by_owner[from_owner]
 	bytes_by_owner.erase(from_owner)

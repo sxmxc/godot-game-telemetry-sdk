@@ -1,24 +1,24 @@
-# Working in this repository
+# SDK maintenance
 
-- Installable code lives under `addons/game_telemetry_sdk/`. Keep it independent of the demo, GUT, Python, and game-specific events. Use Godot 4.7+ and native GDScript APIs.
-- Keep the addon folder name, the public `GameTelemetrySDK` autoload, and the `GameTelemetrySDK/config/path` setting stable. Preserve consumer settings and local files when enabling/disabling the plugin. Remove only the plugin-owned autoload.
-- The selected ConfigFile owns deployment settings. Runtime overrides merge atomically in memory. The generated addon-local `telemetry.cfg` is Git-ignored and must stay out of the addon ZIP. The export preset owns non-resource file inclusion.
-- Send only UTF-8 JSON `{"events":[...]}` to exact path `/v1/events` with the bearer header. Preserve envelope field names and omit server-assigned fields. Leave redirects disabled and use verified TLS except for an explicit `allow_untrusted_ssl` override. Never log bearer values or raw payloads.
-- Validate envelope and properties on the main thread. Preserve exact int64 and finite binary64 tokens and UTF-8/ASCII limits. Never parse and reserialize an existing event. Retry, split and restore with the same ID, timestamp and bytes.
-- Acknowledge only a complete 202 with the matching integer `accepted` count. Respect monotonic backoff and Retry-After on manual flush. Keep one owned in-flight batch and ignore obsolete completions. Retain ambiguous data and bound subdivision and diagnostics.
-- Scope queued observations by full endpoint, local project identifier and key fingerprint. Only explicitly confirmed same-project rotation can change credential ownership. Store no plaintext keys in runtime state. Apply limits across all destinations, including in-flight observations.
-- Operational disablement preserves pending data. Consent withdrawal clears all local destinations and identities, cancels delivery, and must survive restart. Load consent before collecting or restoring observations. Preserve single-writer ownership of `user://telemetry/`. Do not delay exit for network delivery.
-- Keep verification claims platform-specific. A loopback fixture verifies client behavior. A live acceptance receipt verifies ingestion, and stored types/deduplication require separate analytical access.
+- Target Godot 4.7+ and use native Godot GDScript APIs. Keep `GameTelemetrySDK` as the plugin and autoload, `GameTelemetrySDK/config/path` as the setting, and `addons/game_telemetry_sdk/` as the installable directory.
+- Keep the runtime game agnostic and independent of the demo, GUT and Python. Preserve consumer configuration, remove only the plugin-owned autoload, and never rewrite packaged configuration at runtime.
+- Preserve the existing backend contract. POST uncompressed UTF-8 JSON to exact path `/v1/events` with bearer authentication. Refuse redirects. Default to verified TLS and require an explicit override for untrusted TLS. Keep keys and payloads out of diagnostics.
+- Preserve typed int64 and finite binary64 wire tokens, byte limits, metadata validation, and immutable event bytes and IDs across retries, splits, and restoration. Acknowledge only a complete 202 with the matching integer receipt.
+- Preserve bounded queue and checkpoint resources, in-flight ownership, destination isolation, same-project rotation authorization, and monotonic Retry-After. Keep temporary subdivision separate from effective server limits. Concurrent memory-only workers must not need queue ownership.
+- Preserve persistent privacy consent independently of event storage. Withdrawal cancels delivery and clears local pending data. Do not publish a checkpoint after opt-out or delay shutdown for network delivery.
+- Document public API, configuration, or observable behavior changes in the addon README. Put repository development workflows in the root README and update this file only when a durable constraint or command changes.
+- Keep the distribution addon-only. Include the consumer guide, template, and nested ignore. Exclude actual configuration, credentials, development dependencies, fixtures and caches.
 
 ## Verification
 
-Install GUT 9.7.0 under `addons/gut/` for development only. Use a Godot 4.7+ executable.
+Install GUT 9.7.0 under `addons/gut/` and run these commands with a Godot 4.7+ executable.
 
 ```sh
 python tests/run.py --godot godot
 python tests/run.py --godot godot --export-windows
 python tests/run.py --godot godot --live
+python tests/run.py --package .godot/game_telemetry_sdk.zip
 ```
 
-The Windows option requires matching export templates. The live probe requires the three externally supplied `TELEMETRY_*` connection values for a disposable project. Never put live credentials in tests or repository configuration. The Python runner isolates user data and verifies wire types with its own JSON parser.
+Use matching templates for the Windows export. The live test requires externally supplied disposable-project credentials. Never load developer configuration in automated tests. Preserve independent wire-level numeric checks and distinguish fixture, live ingestion, and stored analytics verification.
 
