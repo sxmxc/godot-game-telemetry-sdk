@@ -56,6 +56,8 @@ The nested Git ignore covers only the addon-local `telemetry.cfg`. Ignore any ot
 
 Native HTTPS verifies certificates by default. Only enable `allow_untrusted_ssl` for destinations where you accept exposure to interception of events and the bearer key. Native requests refuse redirects.
 
+Godot 4.7's untrusted TLS mode also omits Server Name Indication (SNI). For an untrusted endpoint, the TLS listener must accept connections without SNI and serve a default certificate. A listener that requires SNI may reject the handshake with `-30592` before receiving the HTTP request. [Godot TLS implementation](https://github.com/godotengine/godot/blob/4.7.2-stable/modules/mbedtls/tls_context_mbedtls.cpp#L161-L181)
+
 ## Public API
 
 Call these methods on the main thread. The addon exposes no custom public signals. Poll `get_status()` when an operation or diagnostic display needs feedback.
