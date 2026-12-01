@@ -23,5 +23,7 @@ python tests/run.py --package .godot/game_telemetry_sdk.zip
 
 Pass the console executable path on Windows when `godot` is a shell launcher. Add `--export-windows` with matching export templates installed to test a release export or run the benchmark as a release executable. The automated runner starts isolated projects and user-data directories, verifies exact JSON types in Python and tests independent installation from the generated ZIP. Live verification requires `TELEMETRY_ENDPOINT`, `TELEMETRY_PROJECT`, and `TELEMETRY_INGESTION_KEY` for a disposable, authorized backend project.
 
-The packaging workflow produces an addon-only ZIP with the consumer guide, template, and hidden ignore rule. Windows desktop, headless, and release export were exercised. Android debug APK export and its Internet permission were verified. Linux, macOS, and iOS are native targets. See the consumer guide for Web limitations.
+The release workflow runs validation, then builds an addon-only ZIP with the consumer guide, template, and hidden ignore rule. Push a `v*` tag or run the workflow on an existing `v*` tag to publish the ZIP and SHA-256 checksum to GitHub Releases. A rerun replaces those two assets on the same release. A manual run on a branch produces Actions artifacts only.
+
+Windows desktop, headless, and release export were exercised. Android debug APK export and its Internet permission were verified. Linux, macOS, and iOS are native targets. See the consumer guide for Web limitations.
 
